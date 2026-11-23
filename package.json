@@ -1,0 +1,13 @@
+{
+  "name": "do-ve-so-webapp",
+  "version": "1.0.0",
+  "description": "Webapp dò vé số kiến thiết 3 miền Việt Nam (XSMN, XSMT, XSMB)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/engine.test.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
