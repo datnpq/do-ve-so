@@ -1,8 +1,13 @@
-name: Deploy to GitHub Pages
+name: Fetch KQXS & Deploy to GitHub Pages
 
 on:
   push:
     branches: ["main"]
+  schedule:
+    # 16:50, 17:50, 18:50 giờ Việt Nam (UTC+7) sau mỗi kỳ quay XSMN / XSMT / XSMB
+    - cron: "50 9 * * *"
+    - cron: "50 10 * * *"
+    - cron: "50 11 * * *"
   workflow_dispatch:
 
 permissions:
@@ -23,6 +28,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Fetch latest real KQXS data
+        run: node scripts/fetch-kqxs.js
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact

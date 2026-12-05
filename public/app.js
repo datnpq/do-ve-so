@@ -5,12 +5,31 @@
   const scanner = window.TicketScanner;
   const HISTORY_KEY = 'do_ve_so_history_v1';
 
+  function getVietnamNow() {
+    const now = new Date();
+    const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
+    return new Date(utcMs + 7 * 3600000);
+  }
+
+  function getDefaultDateForRegion(region) {
+    const vnNow = getVietnamNow();
+    const minutes = vnNow.getHours() * 60 + vnNow.getMinutes();
+    const cutoff = region === 'mb' ? 18 * 60 + 40 : region === 'mt' ? 17 * 60 + 40 : 16 * 60 + 40;
+    if (minutes < cutoff) {
+      vnNow.setDate(vnNow.getDate() - 1);
+    }
+    return engine.formatDateYMD(vnNow);
+  }
+
   const state = {
     region: 'mn',
-    date: engine.formatDateYMD(new Date()),
+    date: getDefaultDateForRegion('mn'),
     provinceCode: null,
     digitView: 'full',
     dayData: null,
+    staticArchive: null,
+    staticArchiveLoaded: false,
+    demoMode: false,
     manualOverrides: {}, // key: `${region}:${date}:${code}` -> prizes object
     matchedHighlight: new Set(), // `${prizeKey}:${prizeIndex}`
     demoCycleIndex: 0,
@@ -32,6 +51,7 @@
     checkForm: document.getElementById('checkForm'),
     btnDemoWin: document.getElementById('btnDemoWin'),
     btnClearInput: document.getElementById('btnClearInput'),
+    dataNoticeBanner: document.getElementById('dataNoticeBanner'),
     resultContainer: document.getElementById('resultContainer'),
     boardRegionTag: document.getElementById('boardRegionTag'),
     boardTitle: document.getElementById('boardTitle'),
@@ -250,32 +270,88 @@
     return null;
   }
 
-  async function loadDayResults() {
+  async function loadStaticArchive() {
+    if (state.staticArchiveLoaded) return state.staticArchive;
+    state.staticArchiveLoaded = true;
+    try {
+      const resp = await fetch('./data/latest.json', { cache: 'no-cache' });
+      if (resp.ok) {
+        state.staticArchive = await resp.json();
+      }
+    } catch {
+      state.staticArchive = null;
+    }
+    return state.staticArchive;
+  }
+
+  function getLatestArchiveDate(region) {
+    const regionMap = state.staticArchive && state.staticArchive.data && state.staticArchive.data[region];
+    if (!regionMap) return null;
+    const dates = Object.keys(regionMap).sort().reverse();
+    return dates[0] || null;
+  }
+
+  function buildEmptyDayResults(region, dateStr) {
+    const provinces = engine.getProvincesForDate(region, dateStr);
+    return {
+      region,
+      date: dateStr,
+      source: 'empty',
+      provinces: provinces.map((p) => ({
+        code: p.code,
+        name: p.name,
+        region,
+        date: dateStr,
+        prizes: {}
+      }))
+    };
+  }
+
+  async function loadDayResults(options = {}) {
     updateSourceBadge('loading', 'Đang tải KQXS...');
     let data = null;
 
-    // 1. Try local Node server API when running locally
-    if (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost') {
+    // 1. Instant static real KQXS archive (updated daily by GitHub Actions — zero CORS proxy)
+    const archive = await loadStaticArchive();
+    const archiveRegion = archive && archive.data && archive.data[state.region];
+    if (archiveRegion && archiveRegion[state.date]) {
+      data = archiveRegion[state.date];
+    } else if (options.autoPickLatest && archiveRegion) {
+      const latestDate = getLatestArchiveDate(state.region);
+      if (latestDate) {
+        state.date = latestDate;
+        els.drawDate.value = latestDate;
+        data = archiveRegion[latestDate];
+      }
+    }
+
+    // 2. Try local Node server API when running locally (accept live data only)
+    if (!data && (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost')) {
       try {
         const resp = await fetch(
           `/api/results?region=${encodeURIComponent(state.region)}&date=${encodeURIComponent(state.date)}`
         );
         if (resp.ok) {
-          data = await resp.json();
+          const json = await resp.json();
+          if (json && json.source === 'live' && json.provinces && json.provinces.length) {
+            data = json;
+          }
         }
       } catch {
         // fallback below
       }
     }
 
-    // 2. When hosted statically (e.g. GitHub Pages), try browser-side live RSS fetch
-    if (!data || !data.provinces || !data.provinces.length) {
+    // 3. Fallback to browser-side live RSS fetch if date not in static archive
+    if (!data) {
       data = await fetchLiveRssInBrowser(state.region, state.date);
     }
 
-    // 3. Final fallback to deterministic realistic schedule data
+    // 4. Never silently mix fake demo numbers with real checking!
     if (!data || !data.provinces || !data.provinces.length) {
-      data = engine.generateDayResults(state.region, state.date);
+      data = state.demoMode
+        ? engine.generateDayResults(state.region, state.date)
+        : buildEmptyDayResults(state.region, state.date);
     }
 
     state.dayData = data;
@@ -288,8 +364,90 @@
     renderQuickDates();
     renderProvinces();
     renderBoard();
+    renderDataNotice();
     updateDigitCounter();
     syncSourceBadge();
+  }
+
+  function renderDataNotice() {
+    if (!els.dataNoticeBanner) return;
+    const draw = getActiveProvinceDraw();
+
+    if (draw && draw.isManual) {
+      els.dataNoticeBanner.classList.add('hidden');
+      return;
+    }
+
+    if (state.dayData && state.dayData.source === 'live') {
+      els.dataNoticeBanner.classList.add('hidden');
+      return;
+    }
+
+    const latestRealDate = getLatestArchiveDate(state.region);
+
+    if (state.dayData && state.dayData.source === 'demo') {
+      els.dataNoticeBanner.className = 'data-notice';
+      els.dataNoticeBanner.innerHTML = `
+        <div><strong>Đang ở Chế độ Demo (Số giả lập):</strong> Chỉ dùng để thử tính năng, <u>không dùng để dò vé thật</u>.</div>
+        <div class="data-notice-actions">
+          ${
+            latestRealDate
+              ? `<button type="button" class="btn btn-primary btn-sm" id="btnSwitchRealLatest">Xem KQXS thật (${latestRealDate})</button>`
+              : ''
+          }
+          <button type="button" class="btn btn-outline btn-sm" id="btnExitDemoMode">Tắt chế độ Demo</button>
+        </div>
+      `;
+      const btnReal = document.getElementById('btnSwitchRealLatest');
+      if (btnReal) {
+        btnReal.addEventListener('click', () => {
+          state.demoMode = false;
+          state.date = latestRealDate;
+          els.drawDate.value = latestRealDate;
+          loadDayResults();
+        });
+      }
+      const btnExit = document.getElementById('btnExitDemoMode');
+      if (btnExit) {
+        btnExit.addEventListener('click', () => {
+          state.demoMode = false;
+          loadDayResults();
+        });
+      }
+      return;
+    }
+
+    // Empty / no real data yet for this date
+    els.dataNoticeBanner.className = 'data-notice is-empty';
+    els.dataNoticeBanner.innerHTML = `
+      <div><strong>Chưa có KQXS thật cho ngày ${engine.formatDateVN(state.date)}.</strong> Có thể kỳ quay hôm nay chưa mở thưởng hoặc ngày này chưa được cập nhật.</div>
+      <div class="data-notice-actions">
+        ${
+          latestRealDate
+            ? `<button type="button" class="btn btn-primary btn-sm" id="btnJumpLatestReal">Xem kỳ quay gần nhất (${latestRealDate})</button>`
+            : ''
+        }
+        <button type="button" class="btn btn-outline btn-sm" id="btnNoticeManual">Nhập KQXS thủ công</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="btnEnableDemoMode">Bật số mẫu (Demo)</button>
+      </div>
+    `;
+    const btnJump = document.getElementById('btnJumpLatestReal');
+    if (btnJump) {
+      btnJump.addEventListener('click', () => {
+        state.date = latestRealDate;
+        els.drawDate.value = latestRealDate;
+        loadDayResults();
+      });
+    }
+    const btnNoticeManual = document.getElementById('btnNoticeManual');
+    if (btnNoticeManual) btnNoticeManual.addEventListener('click', openManualModal);
+    const btnEnableDemo = document.getElementById('btnEnableDemoMode');
+    if (btnEnableDemo) {
+      btnEnableDemo.addEventListener('click', () => {
+        state.demoMode = true;
+        loadDayResults();
+      });
+    }
   }
 
   function syncSourceBadge() {
@@ -297,9 +455,11 @@
     if (draw && draw.isManual) {
       updateSourceBadge('manual', 'KQXS nhập thủ công');
     } else if (state.dayData && state.dayData.source === 'live') {
-      updateSourceBadge('live', 'Dữ liệu trực tuyến');
+      updateSourceBadge('live', 'KQXS thật trực tuyến');
+    } else if (state.dayData && state.dayData.source === 'demo') {
+      updateSourceBadge('demo', 'Chế độ Demo (Số giả)');
     } else {
-      updateSourceBadge('demo', 'Dữ liệu mẫu (Offline)');
+      updateSourceBadge('demo', 'Chưa có KQXS ngày này');
     }
   }
 
@@ -391,18 +551,25 @@
       wrap.className = 'prize-nums';
 
       const nums = (draw.prizes && draw.prizes[spec.key]) || [];
-      nums.forEach((num, idx) => {
-        const span = document.createElement('span');
-        span.className = 'prize-num';
-        if (spec.key === 'db') span.classList.add('is-db');
-        if (spec.key === 'g8') span.classList.add('is-g8');
-        if (state.matchedHighlight.has(`${spec.key}:${idx}`)) {
-          span.classList.add('is-hit');
-        }
-        span.textContent = formatDisplayNumber(num);
-        span.title = `${spec.label}: ${num}`;
-        wrap.appendChild(span);
-      });
+      if (nums.length === 0) {
+        const emptySpan = document.createElement('span');
+        emptySpan.className = 'muted-inline';
+        emptySpan.textContent = '—';
+        wrap.appendChild(emptySpan);
+      } else {
+        nums.forEach((num, idx) => {
+          const span = document.createElement('span');
+          span.className = 'prize-num';
+          if (spec.key === 'db') span.classList.add('is-db');
+          if (spec.key === 'g8') span.classList.add('is-g8');
+          if (state.matchedHighlight.has(`${spec.key}:${idx}`)) {
+            span.classList.add('is-hit');
+          }
+          span.textContent = formatDisplayNumber(num);
+          span.title = `${spec.label}: ${num}`;
+          wrap.appendChild(span);
+        });
+      }
 
       td.appendChild(wrap);
       tr.appendChild(td);
@@ -461,10 +628,26 @@
     }
   }
 
+  function hasPrizeData(draw) {
+    if (!draw || !draw.prizes) return false;
+    return Object.values(draw.prizes).some((arr) => Array.isArray(arr) && arr.length > 0);
+  }
+
   function handleCheckSubmit(e) {
     if (e) e.preventDefault();
     const draw = getActiveProvinceDraw();
     if (!draw) return;
+
+    if (!hasPrizeData(draw)) {
+      renderResults([
+        {
+          valid: false,
+          error:
+            'Chưa có bảng KQXS thật cho ngày này. Vui lòng chọn ngày có kết quả, bấm "Nhập KQXS", hoặc bật "Chế độ Demo" để thử nghiệm.'
+        }
+      ]);
+      return;
+    }
 
     const tokens = parseTicketInput(els.ticketInput.value);
     const qty = Math.max(1, parseInt(els.ticketQty.value, 10) || 1);
@@ -542,6 +725,11 @@
               )}</strong></div>`
             : `<div class="payout-row"><span>Thuế TNCN:</span><span>Miễn thuế (≤ 10 triệu/tờ)</span></div>`;
 
+        const hasXsmbDb = res.region === 'mb' && res.matches.some((m) => m.prizeKey === 'db');
+        const xsmbNoteHtml = hasXsmbDb
+          ? `<p class="xsmb-note"><strong>Lưu ý XSMB:</strong> Giải Đặc Biệt miền Bắc cần đối chiếu thêm <strong>mã Ký hiệu</strong> in trên tờ vé (trùng cả ký hiệu mới trúng 500 triệu/tờ).</p>`
+          : '';
+
         card.innerHTML = `
           <div class="result-head">
             <p class="result-title">Chúc mừng! Vé của bạn đã trúng giải!</p>
@@ -559,6 +747,10 @@
               <span>${engine.formatVND(res.totalNet)}</span>
             </div>
           </div>
+          ${xsmbNoteHtml}
+          <div class="result-next-actions">
+            <button type="button" class="btn btn-primary btn-sm js-scan-next">Chụp tiếp tờ khác</button>
+          </div>
         `;
       } else {
         card.className = 'result-card lose';
@@ -572,7 +764,15 @@
           res.date
         )}). Chúc bạn may mắn ở kỳ quay tiếp theo!
           </p>
+          <div class="result-next-actions">
+            <button type="button" class="btn btn-outline btn-sm js-scan-next">Chụp tiếp tờ khác</button>
+          </div>
         `;
+      }
+
+      const nextScanBtn = card.querySelector('.js-scan-next');
+      if (nextScanBtn) {
+        nextScanBtn.addEventListener('click', openScannerModal);
       }
 
       els.resultContainer.appendChild(card);
@@ -639,8 +839,13 @@
     });
   }
 
-  function handleDemoWin() {
-    const draw = getActiveProvinceDraw();
+  async function handleDemoWin() {
+    let draw = getActiveProvinceDraw();
+    if (!hasPrizeData(draw)) {
+      state.demoMode = true;
+      await loadDayResults();
+      draw = getActiveProvinceDraw();
+    }
     if (!draw || !draw.prizes) return;
 
     const dbNum = (draw.prizes.db && draw.prizes.db[0]) || '';
@@ -905,29 +1110,40 @@
     showToast(`Đã quét vé ${ticketNumber} — Dò xong!`);
   }
 
-  async function processTicketImageElement(sourceEl, previewDataUrl, demoFallbackText) {
+  async function processTicketImageElement(sourceEl, previewDataUrl, demoFallbackText, scanOptions = {}) {
     stopCameraStream();
     els.scannerModal.classList.remove('hidden');
     document.body.style.overflow = 'hidden';
     els.cameraStage.classList.add('hidden');
     els.reviewStage.classList.remove('hidden');
 
+    const digitsOnly = Boolean(scanOptions.digitsOnly);
+    const isDemo = Boolean(demoFallbackText);
+
     els.capturedPreview.src = previewDataUrl;
     els.scanLoadingOverlay.classList.remove('hidden');
-    els.scanProgressText.textContent = 'Đang phân tích ảnh tờ vé số...';
+    els.scanProgressText.textContent = digitsOnly
+      ? 'Đang đọc dãy số trong khung vừa cắt...'
+      : 'Đang phân tích ảnh tờ vé số...';
     els.scanFeedback.className = 'scan-feedback';
-    els.scanFeedback.textContent = 'Đang đọc dãy số, đài và ngày mở thưởng...';
+    els.scanFeedback.textContent = digitsOnly
+      ? 'Đang nhận diện chữ số (chế độ chỉ lọc số 0–9)...'
+      : 'Đang đọc dãy số, đài và ngày mở thưởng...';
     els.candidateChips.classList.add('hidden');
     els.candidateChips.innerHTML = '';
     els.scanConfirmInput.value = '';
 
-    const ocrResult = await scanner.recognizeTicketImage(sourceEl, state.region, (msg) => {
-      els.scanProgressText.textContent = msg;
-    });
+    const ocrResult = await scanner.recognizeTicketImage(
+      sourceEl,
+      state.region,
+      (msg) => {
+        els.scanProgressText.textContent = msg;
+      },
+      { digitsOnly }
+    );
 
     let parsed = ocrResult.parsed;
 
-    // If running demo ticket while offline (CDN unreachable), parse the demo ticket text directly
     if ((!parsed || !parsed.bestTicket) && demoFallbackText) {
       parsed = scanner.parseTicketText(demoFallbackText, state.region);
     }
@@ -952,23 +1168,29 @@
         });
       }
 
-      els.scanFeedback.className = 'scan-feedback ok';
-      els.scanFeedback.textContent = `Đã nhận diện số vé ${parsed.bestTicket}. Đang tự động dò kết quả...`;
+      if (isDemo) {
+        els.scanFeedback.className = 'scan-feedback ok';
+        els.scanFeedback.textContent = `Đã nhận diện số vé ${parsed.bestTicket}. Đang tự động dò kết quả...`;
+        setTimeout(() => {
+          if (!els.scannerModal.classList.contains('hidden')) {
+            applyScannedResultAndCheck(parsed.bestTicket, parsed);
+          }
+        }, 600);
+        return;
+      }
 
-      // Auto-check after a short visual beat so user sees the captured ticket & detected number
-      setTimeout(() => {
-        if (!els.scannerModal.classList.contains('hidden')) {
-          applyScannedResultAndCheck(parsed.bestTicket, parsed);
-        }
-      }, 650);
+      // Real photo: keep cropped strip right above confirm box so user can verify 6 digits in 0.5s
+      els.scanFeedback.className = 'scan-feedback ok';
+      els.scanFeedback.textContent = `Đã đọc số ${parsed.bestTicket}. Liếc nhanh đối chiếu với ảnh trên rồi bấm "Dò ngay"!`;
+      els.scanConfirmInput.focus();
+      els.scanConfirmInput.select();
       return;
     }
 
-    // Fallback when blurry or offline: keep captured photo visible right above numeric keypad
     els.scanFeedback.className = 'scan-feedback warn';
     els.scanFeedback.textContent = ocrResult.offline
-      ? 'Đang ở chế độ ngoại tuyến (không tải được OCR trực tuyến). Hãy nhìn ảnh vé vừa chụp phía trên và nhập nhanh dãy số bên dưới để dò ngay!'
-      : 'Ảnh hơi mờ hoặc chói sáng nên chưa đọc chắc chắn dãy số. Bạn có thể nhìn ảnh trên để nhập nhanh hoặc bấm "Chụp lại".';
+      ? 'Đang ngoại tuyến nên chưa tải được bộ OCR. Hãy nhìn dải số vừa chụp phía trên và nhập nhanh bên dưới để dò ngay!'
+      : 'Ảnh hơi mờ hoặc chói sáng nên chưa đọc chắc chắn. Hãy đối chiếu ảnh trên để nhập nhanh hoặc bấm "Chụp lại".';
     els.scanConfirmInput.focus();
   }
 
@@ -979,13 +1201,9 @@
       return;
     }
 
-    const canvas = document.createElement('canvas');
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-    const ctx = canvas.getContext('2d');
-    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-    const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
-    processTicketImageElement(canvas, dataUrl, null);
+    // Crop strictly to the yellow guide frame so OCR only reads the clean ticket digits!
+    const cropped = scanner.cropVideoToGuideFrame(video, 0.86, 0.44);
+    processTicketImageElement(cropped.canvas, cropped.dataUrl, null, { digitsOnly: true });
   }
 
   function handleFileInputChange(e) {
@@ -998,19 +1216,24 @@
       const dataUrl = reader.result;
       const img = new Image();
       img.onload = () => {
-        processTicketImageElement(img, dataUrl, null);
+        processTicketImageElement(img, dataUrl, null, { digitsOnly: false });
       };
       img.src = dataUrl;
     };
     reader.readAsDataURL(file);
   }
 
-  function handleDemoTicketScan() {
-    const draw = getActiveProvinceDraw();
+  async function handleDemoTicketScan() {
+    let draw = getActiveProvinceDraw();
+    if (!hasPrizeData(draw)) {
+      state.demoMode = true;
+      await loadDayResults();
+      draw = getActiveProvinceDraw();
+    }
     if (!draw || !draw.prizes) return;
     const dbNum = (draw.prizes.db && draw.prizes.db[0]) || (state.region === 'mb' ? '12345' : '123456');
     const demo = scanner.generateDemoTicketImage(draw, dbNum);
-    processTicketImageElement(demo.canvas, demo.dataUrl, demo.expectedText);
+    processTicketImageElement(demo.canvas, demo.dataUrl, demo.expectedText, { digitsOnly: false });
   }
 
   // Event bindings
@@ -1021,7 +1244,7 @@
       state.region = nextRegion;
       state.provinceCode = null;
       syncRegionTabs();
-      loadDayResults();
+      loadDayResults({ autoPickLatest: true });
     });
   });
 
@@ -1115,5 +1338,5 @@
 
   // Boot
   renderHistory();
-  loadDayResults();
+  loadDayResults({ autoPickLatest: true });
 })();
