@@ -3,19 +3,25 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#991b1b" />
+  <meta name="theme-color" content="#ffffff" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Dò Vé Số 3 Miền — Chụp Vé Số & Dò KQXS Nhanh</title>
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>Dò Vé Số 3 Miền — Chụp Vé Số & Tra Cứu KQXS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap"
+    rel="stylesheet"
+  />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
   <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
 
-  <!-- Toast thông báo nhanh -->
+  <!-- Toast thông báo -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <!-- Input ẩn gọi camera gốc trên điện thoại (hoạt động cả trên HTTP & HTTPS) -->
+  <!-- Input ẩn gọi camera gốc / thư viện trên điện thoại -->
   <input
     type="file"
     id="nativeCameraInput"
@@ -32,197 +38,228 @@
     aria-label="Chọn ảnh tờ vé số từ thư viện"
   />
 
+  <!-- Header tối giản, 1 dòng gọn gàng -->
   <header class="topbar">
     <div class="container topbar-inner">
       <div class="brand">
-        <div class="brand-badge" aria-hidden="true">VS</div>
-        <div>
-          <h1>Dò Vé Số 3 Miền</h1>
-          <p class="brand-sub">Chụp tờ vé số dò ngay • XSMN • XSMT • XSMB</p>
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path>
+            <path d="M13 5v2"></path>
+            <path d="M13 17v2"></path>
+            <path d="M13 11v2"></path>
+          </svg>
+        </span>
+        <div class="brand-copy">
+          <h1>Dò Vé Số</h1>
+          <span class="brand-dot-sep" aria-hidden="true">·</span>
+          <span class="brand-sub">XSKT 3 Miền</span>
         </div>
       </div>
+
       <div class="topbar-actions">
-        <span id="sourceBadge" class="status-pill status-demo" title="Nguồn dữ liệu kết quả xổ số">
+        <span id="sourceBadge" class="status-pill status-loading" title="Trạng thái dữ liệu kết quả xổ số">
           <span class="dot"></span>
-          <span id="sourceBadgeText">Đang tải...</span>
+          <span id="sourceBadgeText">Đang tải</span>
         </span>
-        <button type="button" id="btnOpenManual" class="btn btn-ghost btn-sm">
+        <button type="button" id="btnOpenManual" class="btn-topbar" title="Tự nhập hoặc sửa bảng KQXS">
           Nhập KQXS
         </button>
       </div>
     </div>
   </header>
 
-  <main class="container main-layout">
-    <!-- Cột trái: Chụp vé + Form dò vé + Kết quả -->
-    <section class="panel checker-panel" aria-label="Biểu mẫu dò vé số">
-      <!-- Khối nổi bật chụp vé số (tối ưu 1 chạm trên mobile) -->
-      <div class="scan-hero">
-        <button type="button" id="btnOpenScanner" class="scan-hero-btn">
-          <span class="scan-hero-icon" aria-hidden="true">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
-              <circle cx="12" cy="13" r="4"></circle>
-            </svg>
-          </span>
-          <span class="scan-hero-text">
-            <strong>Chụp tờ vé số để dò ngay</strong>
-            <span>Tự nhận diện dãy số, đài & ngày mở thưởng</span>
-          </span>
-          <span class="scan-hero-arrow" aria-hidden="true">→</span>
-        </button>
-        <div class="scan-quick-links">
-          <button type="button" id="btnQuickNativeCam" class="scan-mini-btn">
-            Chụp bằng Camera máy
+  <main class="container main-layout" id="checkerSection">
+    <!-- Cột chính: Chụp vé + Dò vé -->
+    <section class="panel checker-panel" aria-label="Dò vé số">
+      <!-- Segmented Control chọn Miền -->
+      <div class="panel-top">
+        <div class="region-segmented" role="tablist" aria-label="Chọn miền">
+          <button type="button" class="region-tab active" data-region="mn" role="tab" aria-selected="true">
+            Miền Nam
           </button>
-          <button type="button" id="btnQuickGallery" class="scan-mini-btn">
-            Chọn ảnh có sẵn
+          <button type="button" class="region-tab" data-region="mt" role="tab" aria-selected="false">
+            Miền Trung
           </button>
-          <button type="button" id="btnQuickDemoScan" class="scan-mini-btn scan-mini-accent">
-            Thử quét vé mẫu
+          <button type="button" class="region-tab" data-region="mb" role="tab" aria-selected="false">
+            Miền Bắc
           </button>
         </div>
-      </div>
 
-      <div class="region-tabs" role="tablist" aria-label="Chọn miền">
-        <button type="button" class="region-tab active" data-region="mn" role="tab" aria-selected="true">
-          <span class="tab-title">Miền Nam</span>
-          <span class="tab-meta">XSMN • 6 số • 16:15</span>
-        </button>
-        <button type="button" class="region-tab" data-region="mt" role="tab" aria-selected="false">
-          <span class="tab-title">Miền Trung</span>
-          <span class="tab-meta">XSMT • 6 số • 17:15</span>
-        </button>
-        <button type="button" class="region-tab" data-region="mb" role="tab" aria-selected="false">
-          <span class="tab-title">Miền Bắc</span>
-          <span class="tab-meta">XSMB • 5 số • 18:15</span>
-        </button>
+        <!-- Thanh chọn Ngày & Đài gọn gàng -->
+        <div class="context-bar">
+          <div class="date-strip">
+            <div class="quick-dates" id="quickDates"></div>
+            <label class="date-picker-pill" title="Chọn ngày khác">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+              </svg>
+              <input type="date" id="drawDate" name="drawDate" aria-label="Chọn ngày mở thưởng" required />
+            </label>
+          </div>
+
+          <div class="province-strip">
+            <div class="province-pills" id="provincePills" role="radiogroup" aria-label="Chọn đài"></div>
+            <span id="dayLabel" class="sr-only"></span>
+          </div>
+        </div>
       </div>
 
       <!-- Cảnh báo chế độ Demo / Chưa có dữ liệu thật -->
       <div id="dataNoticeBanner" class="data-notice hidden" role="status"></div>
 
-      <!-- Kết quả dò vé (đặt ngay trên đầu trên mobile khi có kết quả) -->
+      <!-- Kết quả dò vé (hiện ngay trên đầu khi vừa dò xong) -->
       <div id="resultContainer" class="result-container hidden" aria-live="polite"></div>
 
+      <!-- Hành động chính: Chụp tờ vé số (1 nút rõ ràng + 1 nút chọn ảnh) -->
+      <div class="scan-action-block">
+        <button type="button" id="btnOpenScanner" class="scan-primary-btn">
+          <span class="scan-icon-box" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+              <circle cx="12" cy="13" r="4"></circle>
+            </svg>
+          </span>
+          <span class="scan-copy">
+            <strong>Chụp tờ vé số</strong>
+            <span>Mở camera canh dãy số để dò tự động</span>
+          </span>
+          <svg class="scan-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+
+        <div class="scan-sub-row">
+          <button type="button" id="btnQuickNativeCam" class="subtle-action-btn">
+            Camera máy
+          </button>
+          <span class="sep-dot" aria-hidden="true">·</span>
+          <button type="button" id="btnQuickGallery" class="subtle-action-btn">
+            Chọn ảnh
+          </button>
+          <span class="sep-dot" aria-hidden="true">·</span>
+          <button type="button" id="btnQuickDemoScan" class="subtle-action-btn">
+            Thử quét vé mẫu
+          </button>
+        </div>
+      </div>
+
+      <div class="divider-or" aria-hidden="true"><span>hoặc nhập dãy số</span></div>
+
+      <!-- Form nhập dãy số tinh gọn -->
       <form id="checkForm" class="check-form" novalidate>
-        <div class="form-row">
-          <div class="field">
-            <label for="drawDate">Ngày mở thưởng</label>
-            <input type="date" id="drawDate" name="drawDate" required />
-          </div>
-          <div class="field quick-dates-field">
-            <label>Chọn nhanh</label>
-            <div class="quick-dates" id="quickDates"></div>
-          </div>
-        </div>
-
-        <div class="field">
-          <label>Đài / Tỉnh thành <span id="dayLabel" class="muted-inline"></span></label>
-          <div class="province-pills" id="provincePills" role="radiogroup" aria-label="Chọn đài"></div>
-        </div>
-
-        <div class="ticket-input-card">
-          <div class="ticket-input-head">
-            <label for="ticketInput">Hoặc nhập dãy số trên vé</label>
+        <div class="ticket-well">
+          <div class="ticket-well-head">
+            <label for="ticketInput">Mã số dự thưởng</label>
             <span id="digitCounter" class="digit-counter">0 / 6 số</span>
           </div>
-          <div class="ticket-input-row">
+
+          <div class="ticket-input-wrap">
             <input
               type="text"
               id="ticketInput"
               class="ticket-input"
               inputmode="numeric"
               autocomplete="off"
-              placeholder="Ví dụ: 123456"
+              placeholder="000000"
               maxlength="200"
             />
-            <div class="qty-box" title="Số lượng tờ vé giống nhau">
-              <label for="ticketQty">Số tờ</label>
-              <input type="number" id="ticketQty" min="1" max="999" value="1" />
-            </div>
+            <button type="button" id="btnClearInput" class="input-clear-btn hidden" aria-label="Xóa dãy số">
+              &times;
+            </button>
           </div>
-          <p class="input-hint">
-            Hỗ trợ dò nhiều vé cùng lúc (cách nhau bởi dấu phẩy hoặc dấu cách).
-          </p>
+
+          <div class="ticket-well-foot">
+            <div class="qty-stepper" aria-label="Số lượng tờ vé">
+              <span class="qty-label">Số tờ</span>
+              <div class="stepper-controls">
+                <button type="button" id="btnQtyMinus" class="stepper-btn" aria-label="Giảm số tờ">−</button>
+                <input type="number" id="ticketQty" min="1" max="999" value="1" aria-label="Số lượng tờ vé" />
+                <button type="button" id="btnQtyPlus" class="stepper-btn" aria-label="Tăng số tờ">+</button>
+              </div>
+            </div>
+
+            <button type="button" class="link-btn-muted" id="btnDemoWin">
+              Điền thử số trúng
+            </button>
+          </div>
         </div>
 
-        <div class="form-actions">
-          <button type="submit" class="btn btn-primary btn-lg" id="btnCheck">
-            Dò Vé Ngay
-          </button>
-          <button type="button" class="btn btn-outline" id="btnDemoWin" title="Điền thử một dãy số trúng giải từ bảng KQXS hiện tại">
-            Thử vé trúng
-          </button>
-          <button type="button" class="btn btn-ghost" id="btnClearInput">
-            Xóa
-          </button>
-        </div>
+        <button type="submit" class="btn btn-primary btn-submit" id="btnCheck">
+          Dò kết quả
+        </button>
       </form>
 
-      <!-- Lịch sử dò vé -->
+      <!-- Lịch sử dò gần đây -->
       <div class="history-section">
         <div class="section-head">
-          <h3>Lịch sử dò gần đây</h3>
-          <button type="button" id="btnClearHistory" class="link-btn">Xóa lịch sử</button>
+          <h3>Gần đây</h3>
+          <button type="button" id="btnClearHistory" class="link-btn-muted">Xóa tất cả</button>
         </div>
         <div id="historyList" class="history-list">
-          <p class="empty-note">Chưa có lịch sử dò vé nào.</p>
+          <p class="empty-note">Chưa có vé nào được dò.</p>
         </div>
       </div>
     </section>
 
-    <!-- Cột phải: Bảng KQXS & Thống kê Đầu Đuôi -->
+    <!-- Cột phụ / phần dưới trên mobile: Bảng KQXS -->
     <section class="panel board-panel" id="boardSection" aria-label="Bảng kết quả xổ số">
       <div class="board-header">
         <div>
-          <span id="boardRegionTag" class="region-tag">XSMN</span>
-          <h2 id="boardTitle">Kết quả xổ số</h2>
+          <div class="board-title-row">
+            <span id="boardRegionTag" class="region-tag">XSMN</span>
+            <h2 id="boardTitle">Kết quả xổ số</h2>
+          </div>
           <p id="boardDateText" class="board-date"></p>
         </div>
-        <div class="board-tools">
-          <div class="segmented" id="digitViewToggle" role="group" aria-label="Chế độ hiển thị số">
-            <button type="button" class="seg-btn active" data-view="full">Đầy đủ</button>
-            <button type="button" class="seg-btn" data-view="2">2 số</button>
-            <button type="button" class="seg-btn" data-view="3">3 số</button>
-          </div>
+        <div class="segmented" id="digitViewToggle" role="group" aria-label="Chế độ hiển thị số">
+          <button type="button" class="seg-btn active" data-view="full">Đầy đủ</button>
+          <button type="button" class="seg-btn" data-view="2">2 số</button>
+          <button type="button" class="seg-btn" data-view="3">3 số</button>
         </div>
       </div>
 
       <div id="boardTableWrap" class="board-table-wrap"></div>
 
-      <div class="prize-legend">
-        <div class="legend-item">
-          <span class="legend-dot dot-db"></span>
-          <span>Giải Đặc Biệt</span>
-        </div>
-        <div class="legend-item">
-          <span class="legend-dot dot-hit"></span>
-          <span>Số trùng với vé bạn dò</span>
-        </div>
-      </div>
-
-      <div class="stats-block">
-        <div class="section-head">
-          <h3>Bảng Đầu — Đuôi (2 số cuối)</h3>
+      <!-- Bảng Đầu — Đuôi thu gọn mặc định trên mobile để đỡ dài màn hình -->
+      <details class="stats-accordion" open>
+        <summary class="stats-summary">
+          <span>Bảng Đầu — Đuôi (2 số cuối)</span>
           <span class="muted-inline" id="statsProvinceName"></span>
-        </div>
+        </summary>
         <div id="headTailGrid" class="head-tail-grid"></div>
-      </div>
+      </details>
     </section>
   </main>
 
-  <!-- Thanh thao tác cố định dưới cùng cho Mobile -->
-  <nav class="mobile-bottom-bar" aria-label="Thao tác nhanh trên điện thoại">
-    <button type="button" id="btnMobileScan" class="mobile-bar-primary">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <!-- Thanh điều hướng dưới đáy cho Mobile (kiểu app native) -->
+  <nav class="mobile-tab-bar" aria-label="Điều hướng nhanh">
+    <button type="button" id="btnMobileHome" class="mob-tab active">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="8"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+      <span>Dò vé</span>
+    </button>
+
+    <button type="button" id="btnMobileScan" class="mob-tab mob-tab-scan">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
         <circle cx="12" cy="13" r="4"></circle>
       </svg>
-      <span>Chụp vé số</span>
+      <span>Chụp vé</span>
     </button>
-    <button type="button" id="btnMobileBoard" class="mobile-bar-secondary">
-      Bảng KQXS
+
+    <button type="button" id="btnMobileBoard" class="mob-tab">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+        <line x1="3" y1="9" x2="21" y2="9"></line>
+        <line x1="9" y1="21" x2="9" y2="9"></line>
+      </svg>
+      <span>Bảng KQXS</span>
     </button>
   </nav>
 
@@ -232,12 +269,12 @@
       <div class="scanner-top">
         <div>
           <h3 id="scannerTitle">Chụp tờ vé số</h3>
-          <p id="scannerSubtitle" class="scanner-sub">Đưa dãy số trên tờ vé vào khung rồi bấm chụp</p>
+          <p id="scannerSubtitle" class="scanner-sub">Đưa dãy số vào khung vàng rồi bấm chụp</p>
         </div>
         <button type="button" id="btnCloseScanner" class="scanner-close" aria-label="Đóng">&times;</button>
       </div>
 
-      <!-- Chế độ 1: Viewfinder Camera trực tiếp -->
+      <!-- Stage 1: Viewfinder -->
       <div id="cameraStage" class="camera-stage">
         <div class="video-wrap">
           <video id="cameraVideo" autoplay playsinline muted></video>
@@ -250,19 +287,18 @@
               <span class="guide-label">Canh dãy số vé số vào khung này</span>
             </div>
           </div>
-          <!-- Fallback khi không mở được live camera -->
           <div id="cameraFallback" class="camera-fallback hidden">
             <p id="cameraFallbackMsg">
-              Trình duyệt không cấp quyền camera trực tiếp (hoặc đang chạy HTTP). Bạn vẫn có thể mở máy ảnh gốc của điện thoại để chụp!
+              Không thể bật camera trực tiếp. Bạn vẫn có thể mở máy ảnh gốc của điện thoại để chụp vé số!
             </p>
             <div class="fallback-actions">
               <button type="button" id="btnFallbackNativeCam" class="btn btn-primary">
                 Mở máy ảnh điện thoại
               </button>
-              <button type="button" id="btnFallbackGallery" class="btn btn-outline">
+              <button type="button" id="btnFallbackGallery" class="btn btn-outline-light">
                 Chọn ảnh từ thư viện
               </button>
-              <button type="button" id="btnFallbackDemo" class="btn btn-ghost">
+              <button type="button" id="btnFallbackDemo" class="btn btn-ghost-light">
                 Thử ảnh vé mẫu (Demo)
               </button>
             </div>
@@ -282,22 +318,21 @@
         </div>
       </div>
 
-      <!-- Chế độ 2: Xem ảnh vừa chụp + Kết quả nhận diện OCR -->
+      <!-- Stage 2: Preview & Quick Confirm -->
       <div id="reviewStage" class="review-stage hidden">
         <div class="preview-box">
-          <img id="capturedPreview" alt="Ảnh tờ vé số vừa chụp" />
+          <img id="capturedPreview" alt="Ảnh dãy số tờ vé vừa chụp" />
           <div id="scanLoadingOverlay" class="scan-loading hidden">
             <div class="spinner"></div>
-            <p id="scanProgressText">Đang đọc dãy số trên tờ vé...</p>
+            <p id="scanProgressText">Đang đọc dãy số...</p>
           </div>
         </div>
 
         <div id="scanFeedback" class="scan-feedback"></div>
-
         <div id="candidateChips" class="candidate-chips hidden"></div>
 
         <div class="review-confirm-box">
-          <label for="scanConfirmInput">Xác nhận / chỉnh nhanh dãy số vừa chụp</label>
+          <label for="scanConfirmInput">Xác nhận dãy số vừa chụp</label>
           <div class="review-input-row">
             <input
               type="text"
@@ -305,7 +340,7 @@
               class="ticket-input review-ticket-input"
               inputmode="numeric"
               autocomplete="off"
-              placeholder="Nhập 6 số trên ảnh..."
+              placeholder="Nhập số trên ảnh"
             />
             <button type="button" id="btnConfirmAndCheck" class="btn btn-primary">
               Dò ngay
@@ -318,7 +353,7 @@
             Chụp lại
           </button>
           <button type="button" id="btnReviewNativeCam" class="btn btn-ghost">
-            Chụp bằng Camera máy
+            Camera máy
           </button>
         </div>
       </div>
@@ -330,7 +365,7 @@
     <div class="modal-card">
       <div class="modal-head">
         <div>
-          <h3 id="manualModalTitle">Nhập / Chỉnh sửa KQXS thủ công</h3>
+          <h3 id="manualModalTitle">Nhập KQXS thủ công</h3>
           <p id="manualModalSub" class="muted-small"></p>
         </div>
         <button type="button" id="btnCloseManual" class="icon-btn" aria-label="Đóng">&times;</button>
@@ -338,10 +373,10 @@
       <form id="manualForm" class="manual-form">
         <div id="manualFields" class="manual-fields"></div>
         <div class="modal-actions">
-          <button type="button" id="btnResetManual" class="btn btn-ghost">Khôi phục mặc định</button>
+          <button type="button" id="btnResetManual" class="btn btn-ghost">Khôi phục</button>
           <div class="modal-actions-right">
             <button type="button" id="btnCancelManual" class="btn btn-outline">Hủy</button>
-            <button type="submit" class="btn btn-primary">Áp dụng bảng KQXS</button>
+            <button type="submit" class="btn btn-primary">Áp dụng</button>
           </div>
         </div>
       </form>
@@ -351,11 +386,7 @@
   <footer class="footer">
     <div class="container footer-inner">
       <p>
-        <strong>Lưu ý:</strong> Nếu đang chạy ngoại tuyến hoặc không kết nối được nguồn RSS, hệ thống tự động hiển thị
-        <em>Dữ liệu mẫu chuẩn cấu trúc</em>. Bạn có thể bấm <strong>Nhập KQXS</strong> để đối chiếu với tờ dò thực tế.
-      </p>
-      <p class="footer-tax">
-        Quy định thuế TNCN: 10% trên phần giá trị trúng thưởng vượt trên 10.000.000đ cho mỗi tờ vé trúng giải.
+        KQXS thật tự động cập nhật lúc 16:50, 17:50 và 18:50 hàng ngày. Thuế TNCN: 10% phần vượt 10 triệu đồng/tờ.
       </p>
     </div>
   </footer>

@@ -83,7 +83,11 @@
     btnQuickGallery: document.getElementById('btnQuickGallery'),
     btnQuickDemoScan: document.getElementById('btnQuickDemoScan'),
     btnMobileScan: document.getElementById('btnMobileScan'),
+    btnMobileHome: document.getElementById('btnMobileHome'),
     btnMobileBoard: document.getElementById('btnMobileBoard'),
+    btnQtyMinus: document.getElementById('btnQtyMinus'),
+    btnQtyPlus: document.getElementById('btnQtyPlus'),
+    checkerSection: document.getElementById('checkerSection'),
     boardSection: document.getElementById('boardSection'),
     scannerModal: document.getElementById('scannerModal'),
     btnCloseScanner: document.getElementById('btnCloseScanner'),
@@ -307,8 +311,17 @@
     };
   }
 
+  function renderBoardSkeleton() {
+    if (!els.boardTableWrap) return;
+    els.boardTableWrap.innerHTML =
+      '<div class="skeleton-table" aria-busy="true" aria-label="Đang tải kết quả xổ số">' +
+      Array.from({ length: 8 }, () => '<div class="skeleton-row"></div>').join('') +
+      '</div>';
+  }
+
   async function loadDayResults(options = {}) {
-    updateSourceBadge('loading', 'Đang tải KQXS...');
+    updateSourceBadge('loading', 'Đang tải...');
+    renderBoardSkeleton();
     let data = null;
 
     // 1. Instant static real KQXS archive (updated daily by GitHub Actions — zero CORS proxy)
@@ -453,13 +466,13 @@
   function syncSourceBadge() {
     const draw = getActiveProvinceDraw();
     if (draw && draw.isManual) {
-      updateSourceBadge('manual', 'KQXS nhập thủ công');
+      updateSourceBadge('manual', 'Nhập tay');
     } else if (state.dayData && state.dayData.source === 'live') {
-      updateSourceBadge('live', 'KQXS thật trực tuyến');
+      updateSourceBadge('live', 'KQXS thật');
     } else if (state.dayData && state.dayData.source === 'demo') {
-      updateSourceBadge('demo', 'Chế độ Demo (Số giả)');
+      updateSourceBadge('demo', 'Demo');
     } else {
-      updateSourceBadge('demo', 'Chưa có KQXS ngày này');
+      updateSourceBadge('demo', 'Chưa có KQ');
     }
   }
 
@@ -614,7 +627,10 @@
 
   function updateDigitCounter() {
     const expected = engine.REGIONS[state.region].digits;
-    els.ticketInput.placeholder = expected === 6 ? 'Ví dụ: 123456' : 'Ví dụ: 12345';
+    els.ticketInput.placeholder = expected === 6 ? '000000' : '00000';
+    if (els.btnClearInput) {
+      els.btnClearInput.classList.toggle('hidden', !els.ticketInput.value.trim());
+    }
 
     const tokens = parseTicketInput(els.ticketInput.value);
     if (tokens.length <= 1) {
@@ -1298,9 +1314,37 @@
   // Scanner & Mobile bindings
   els.btnOpenScanner.addEventListener('click', openScannerModal);
   els.btnMobileScan.addEventListener('click', openScannerModal);
+  if (els.btnMobileHome) {
+    els.btnMobileHome.addEventListener('click', () => {
+      els.btnMobileHome.classList.add('active');
+      els.btnMobileBoard.classList.remove('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }
   els.btnMobileBoard.addEventListener('click', () => {
+    if (els.btnMobileHome) els.btnMobileHome.classList.remove('active');
+    els.btnMobileBoard.classList.add('active');
     els.boardSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
+
+  if (els.btnQtyMinus) {
+    els.btnQtyMinus.addEventListener('click', () => {
+      const cur = Math.max(1, parseInt(els.ticketQty.value, 10) || 1);
+      els.ticketQty.value = Math.max(1, cur - 1);
+    });
+  }
+  if (els.btnQtyPlus) {
+    els.btnQtyPlus.addEventListener('click', () => {
+      const cur = Math.max(1, parseInt(els.ticketQty.value, 10) || 1);
+      els.ticketQty.value = Math.min(999, cur + 1);
+    });
+  }
+
+  // Collapse Đầu - Đuôi accordion by default on compact mobile screens
+  if (window.innerWidth <= 768) {
+    const acc = document.querySelector('.stats-accordion');
+    if (acc) acc.removeAttribute('open');
+  }
   els.btnQuickNativeCam.addEventListener('click', () => els.nativeCameraInput.click());
   els.btnQuickGallery.addEventListener('click', () => els.galleryInput.click());
   els.btnQuickDemoScan.addEventListener('click', handleDemoTicketScan);
