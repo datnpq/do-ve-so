@@ -110,7 +110,13 @@
     scanConfirmInput: document.getElementById('scanConfirmInput'),
     btnConfirmAndCheck: document.getElementById('btnConfirmAndCheck'),
     btnRetakePhoto: document.getElementById('btnRetakePhoto'),
-    btnReviewNativeCam: document.getElementById('btnReviewNativeCam')
+    btnReviewNativeCam: document.getElementById('btnReviewNativeCam'),
+    // Community: Share & Changelog
+    btnShareApp: document.getElementById('btnShareApp'),
+    btnOpenChangelog: document.getElementById('btnOpenChangelog'),
+    changelogModal: document.getElementById('changelogModal'),
+    btnCloseChangelog: document.getElementById('btnCloseChangelog'),
+    btnOkChangelog: document.getElementById('btnOkChangelog')
   };
 
   function loadHistory() {
@@ -748,7 +754,7 @@
 
         card.innerHTML = `
           <div class="result-head">
-            <p class="result-title">Chúc mừng! Vé của bạn đã trúng giải!</p>
+            <p class="result-title">Ôi trời ơi! Vô mánh rồi bà con ơi! 🎉</p>
             <span class="ticket-pill">${escapeHtml(res.ticket)}</span>
           </div>
           <ul class="match-list">${matchHtml}</ul>
@@ -766,19 +772,20 @@
           ${xsmbNoteHtml}
           <div class="result-next-actions">
             <button type="button" class="btn btn-primary btn-sm js-scan-next">Chụp tiếp tờ khác</button>
+            <button type="button" class="btn btn-outline btn-sm js-share-result">Chia sẻ tin vui</button>
           </div>
         `;
       } else {
         card.className = 'result-card lose';
         card.innerHTML = `
           <div class="result-head">
-            <p class="result-title">Rất tiếc, vé chưa trúng giải</p>
+            <p class="result-title">Chưa tới số rồi, mai làm lại tờ khác nha! 🍀</p>
             <span class="ticket-pill">${escapeHtml(res.ticket)}</span>
           </div>
-          <p style="margin:8px 0 0;font-size:13.5px;color:var(--text-muted);">
+          <p style="margin:8px 0 0;font-size:13px;color:var(--nau-75);">
             Đã dò đài <strong>${escapeHtml(res.provinceName)}</strong> (${engine.formatDateVN(
           res.date
-        )}). Chúc bạn may mắn ở kỳ quay tiếp theo!
+        )}).
           </p>
           <div class="result-next-actions">
             <button type="button" class="btn btn-outline btn-sm js-scan-next">Chụp tiếp tờ khác</button>
@@ -789,6 +796,14 @@
       const nextScanBtn = card.querySelector('.js-scan-next');
       if (nextScanBtn) {
         nextScanBtn.addEventListener('click', openScannerModal);
+      }
+      const shareResultBtn = card.querySelector('.js-share-result');
+      if (shareResultBtn) {
+        shareResultBtn.addEventListener('click', () => {
+          shareApp(
+            `Vô mánh rồi! Vé ${res.ticket} đài ${res.provinceName} trúng ${engine.formatVND(res.totalNet)}! Dò vé nhanh tại đây nè:`
+          );
+        });
       }
 
       els.resultContainer.appendChild(card);
@@ -1379,6 +1394,45 @@
 
   els.nativeCameraInput.addEventListener('change', handleFileInputChange);
   els.galleryInput.addEventListener('change', handleFileInputChange);
+
+  // Community Share & Changelog Modal
+  async function shareApp(customText) {
+    const shareUrl = window.location.href;
+    const text =
+      customText || 'Mở điện thoại chụp tờ vé số là dò ra liền hà! Miễn phí, không quảng cáo:';
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'Dò Vé Số 3 Miền', text, url: shareUrl });
+        return;
+      } catch {
+        // user cancelled or unavailable -> fallback to copy
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(`${text} ${shareUrl}`);
+      showToast('Đã sao chép link — dán gửi bạn bè ngay nha!');
+    } catch {
+      showToast('Sao chép link trên thanh địa chỉ để gửi bạn bè nha!');
+    }
+  }
+
+  function closeChangelogModal() {
+    if (els.changelogModal) els.changelogModal.classList.add('hidden');
+  }
+
+  if (els.btnShareApp) {
+    els.btnShareApp.addEventListener('click', () => shareApp());
+  }
+  if (els.btnOpenChangelog && els.changelogModal) {
+    els.btnOpenChangelog.addEventListener('click', () => {
+      els.changelogModal.classList.remove('hidden');
+    });
+    if (els.btnCloseChangelog) els.btnCloseChangelog.addEventListener('click', closeChangelogModal);
+    if (els.btnOkChangelog) els.btnOkChangelog.addEventListener('click', closeChangelogModal);
+    els.changelogModal.addEventListener('click', (e) => {
+      if (e.target === els.changelogModal) closeChangelogModal();
+    });
+  }
 
   // Boot
   renderHistory();
