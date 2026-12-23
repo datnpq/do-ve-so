@@ -633,7 +633,7 @@
 
   function updateDigitCounter() {
     const expected = engine.REGIONS[state.region].digits;
-    els.ticketInput.placeholder = expected === 6 ? '000000' : '00000';
+    els.ticketInput.placeholder = expected === 6 ? 'Hoặc gõ 6 số trên vé...' : 'Hoặc gõ 5 số trên vé...';
     if (els.btnClearInput) {
       els.btnClearInput.classList.toggle('hidden', !els.ticketInput.value.trim());
     }
@@ -980,6 +980,8 @@
       const active = tab.dataset.region === state.region;
       tab.classList.toggle('active', active);
       tab.setAttribute('aria-selected', String(active));
+      if (active) tab.setAttribute('data-active', 'true');
+      else tab.removeAttribute('data-active');
     });
   }
 
@@ -1433,6 +1435,22 @@
       if (e.target === els.changelogModal) closeChangelogModal();
     });
   }
+
+  // TumLum pill-on-scroll header & scroll progress bar
+  const siteHeader = document.getElementById('siteHeader');
+  const scrollProgress = document.getElementById('scrollProgress');
+  function handleScrollChrome() {
+    const y = window.scrollY || document.documentElement.scrollTop || 0;
+    if (siteHeader) {
+      siteHeader.classList.toggle('is-pill', y > 24);
+    }
+    if (scrollProgress) {
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      scrollProgress.style.width = `${Math.min(100, (y / maxScroll) * 100)}%`;
+    }
+  }
+  window.addEventListener('scroll', handleScrollChrome, { passive: true });
+  handleScrollChrome();
 
   // Boot
   renderHistory();

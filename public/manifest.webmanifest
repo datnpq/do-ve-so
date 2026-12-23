@@ -1,11 +1,11 @@
 {
-  "name": "Dò Vé Số 3 Miền — Chụp Tờ Vé Số Dò Liền Tay",
+  "name": "Dò Vé Số 3 Miền — Chụp Vé Số, Dò Liền",
   "short_name": "Dò Vé Số",
   "description": "Chụp tờ vé số bằng điện thoại để dò nhanh KQXS Miền Nam, Miền Trung, Miền Bắc chuẩn xác mỗi chiều.",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#fff6e5",
-  "theme_color": "#b3282d",
+  "background_color": "#eef1ff",
+  "theme_color": "#2f3bd6",
   "icons": [
     {
       "src": "./icon.svg",

@@ -3,17 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#b3282d" />
+  <meta name="theme-color" content="#2f3bd6" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Dò Vé Số" />
-  <title>Dò Vé Số 3 Miền — Chụp Tờ Vé Số Là Ra Liền Hà!</title>
+  <title>Dò Vé Số 3 Miền — Chụp Vé Số, Dò Liền</title>
   <meta
     name="description"
-    content="Mở điện thoại chụp tờ vé số, dò liền tay KQXS Miền Nam, Miền Trung, Miền Bắc. Tự tính giải Phụ ĐB, Khuyến Khích & thuế TNCN. Miễn phí, không quảng cáo."
+    content="Chụp tờ vé số bằng điện thoại hoặc gõ 6 số — dò ngay KQXS Miền Nam, Miền Trung, Miền Bắc. Tự tính Phụ ĐB, Khuyến Khích & thuế TNCN. Miễn phí, không quảng cáo."
   />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="Dò Vé Số 3 Miền — Chụp Tờ Vé Số Là Ra Liền Hà! 🎫" />
+  <meta property="og:title" content="Dò Vé Số 3 Miền — Chụp Vé Số, Dò Liền 🎫" />
   <meta
     property="og:description"
     content="Chụp tờ vé số bằng camera điện thoại, dò nhanh KQXS 3 miền mỗi chiều. Miễn phí, gọn nhẹ, chuẩn cơ cấu giải XSKT Việt Nam."
@@ -26,13 +26,16 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&family=Paytone+One&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap"
     rel="stylesheet"
   />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
   <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- Thanh tiến độ cuộn màu vàng mango kiểu tumlum.net -->
+  <div id="scrollProgress" class="scroll-progress" aria-hidden="true"></div>
 
   <!-- Toast thông báo -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
@@ -54,12 +57,11 @@
     aria-label="Chọn ảnh tờ vé số từ thư viện"
   />
 
-  <!-- Header tối giản kiểu namngaymephai.com -->
-  <header class="topbar">
-    <div class="container topbar-inner">
+  <!-- Header kiểu tumlum.net (tự co thành viên thuốc nổi khi cuộn) -->
+  <header id="siteHeader" class="site-header">
+    <div class="container header-row">
       <a href="./" class="brand" aria-label="Trang chủ Dò Vé Số">
-        <span class="brand-word">doveso</span><span class="brand-ext">.vn</span>
-        <span class="brand-emoji" aria-hidden="true">🎫</span>
+        <span class="wordmark">dòvé<span class="wm-tld">.số</span></span>
       </a>
 
       <div class="topbar-actions">
@@ -67,79 +69,64 @@
           <span class="dot"></span>
           <span id="sourceBadgeText">Đang tải</span>
         </span>
-        <button type="button" id="btnShareApp" class="btn-header-pill" title="Chia sẻ cho bạn bè">
+        <button type="button" id="btnShareApp" class="header-pill-btn" title="Chia sẻ cho bạn bè">
           Chia sẻ
         </button>
       </div>
     </div>
   </header>
 
-  <!-- Mini Hero: Quote bubble + Shadowed Display H1 -->
-  <section class="hero-strip" aria-label="Giới thiệu">
-    <div class="container hero-inner">
-      <div class="quote-bubble">
-        “Chiều nay có vô mánh không? Chụp tờ vé số là biết liền hà!”
+  <!-- HERO: "One loud thing" trên nền --wash (#eef1ff) -->
+  <section class="hero" id="checkerSection" aria-label="Dò vé số nhanh">
+    <div class="container narrow hero-wrap">
+      <h1 class="hero-title-home">Dò vé số.</h1>
+      <p class="lead">
+        Chụp tờ vé số bằng điện thoại hoặc gõ 6 số — tự biết trúng giải nào, trừ thuế bao nhiêu. Không quảng cáo.
+      </p>
+
+      <!-- Tossed Stickers kiểu tumlum.net — đồng thời là tab chọn 3 miền! -->
+      <div class="stickers" role="tablist" aria-label="Chọn miền mở thưởng">
+        <button
+          type="button"
+          class="sticker region-tab active"
+          data-region="mn"
+          data-active="true"
+          style="--shade: var(--cobalt); --tilt: -4deg; --lift: 3px;"
+          role="tab"
+          aria-selected="true"
+        >
+          Miền Nam · 16h15
+        </button>
+        <button
+          type="button"
+          class="sticker region-tab"
+          data-region="mt"
+          style="--shade: var(--pink); --tilt: 3.5deg; --lift: -2px;"
+          role="tab"
+          aria-selected="false"
+        >
+          Miền Trung · 17h15
+        </button>
+        <button
+          type="button"
+          class="sticker region-tab"
+          data-region="mb"
+          style="--shade: var(--mint); --tilt: -2.5deg; --lift: 4px;"
+          role="tab"
+          aria-selected="false"
+        >
+          Miền Bắc · 18h15
+        </button>
       </div>
-      <h1 class="hero-title">
-        <span class="hero-eyebrow">XỔ SỐ KIẾN THIẾT 3 MIỀN</span>
-        <span class="hero-display">DÒ VÉ SỐ LIỀN TAY <span class="hero-hand" aria-hidden="true">👉</span></span>
-      </h1>
-    </div>
-  </section>
 
-  <!-- Dải Ticker vàng nghệ chạy lịch mở thưởng -->
-  <div class="ticker" aria-hidden="true">
-    <div class="ticker-track">
-      <span>XSMN 16h15 🎫</span>
-      <span>•</span>
-      <span>XSMT 17h15 🎯</span>
-      <span>•</span>
-      <span>XSMB 18h15 🍀</span>
-      <span>•</span>
-      <span>TỰ TÍNH PHỤ ĐB 50TR &amp; KHUYẾN KHÍCH 6TR 💰</span>
-      <span>•</span>
-      <span>CHỤP TỜ VÉ SỐ LÀ RA LIỀN HÀ! 📸</span>
-      <span>•</span>
-      <span>MIỄN PHÍ • KHÔNG QUẢNG CÁO ✨</span>
-      <span>•</span>
-      <span>XSMN 16h15 🎫</span>
-      <span>•</span>
-      <span>XSMT 17h15 🎯</span>
-      <span>•</span>
-      <span>XSMB 18h15 🍀</span>
-      <span>•</span>
-      <span>TỰ TÍNH PHỤ ĐB 50TR &amp; KHUYẾN KHÍCH 6TR 💰</span>
-      <span>•</span>
-      <span>CHỤP TỜ VÉ SỐ LÀ RA LIỀN HÀ! 📸</span>
-      <span>•</span>
-      <span>MIỄN PHÍ • KHÔNG QUẢNG CÁO ✨</span>
-      <span>•</span>
-    </div>
-  </div>
-
-  <main class="container main-layout" id="checkerSection">
-    <!-- Cột trái: Chụp vé + Dò vé -->
-    <section class="panel checker-panel" aria-label="Dò vé số">
-      <div class="panel-top">
-        <!-- Chọn Miền kiểu Neo-Brutalist pill -->
-        <div class="region-segmented" role="tablist" aria-label="Chọn miền">
-          <button type="button" class="region-tab active" data-region="mn" role="tab" aria-selected="true">
-            Miền Nam
-          </button>
-          <button type="button" class="region-tab" data-region="mt" role="tab" aria-selected="false">
-            Miền Trung
-          </button>
-          <button type="button" class="region-tab" data-region="mb" role="tab" aria-selected="false">
-            Miền Bắc
-          </button>
-        </div>
-
-        <!-- Chọn Ngày & Đài -->
+      <!-- Khung thao tác chính gọn gàng -->
+      <div class="hero-tool">
+        <!-- Ngày & Đài -->
         <div class="context-bar">
           <div class="date-strip">
             <div class="quick-dates" id="quickDates"></div>
             <label class="date-picker-pill" title="Chọn ngày khác">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
                 <line x1="16" y1="2" x2="16" y2="6"></line>
                 <line x1="8" y1="2" x2="8" y2="6"></line>
@@ -154,111 +141,103 @@
             <span id="dayLabel" class="sr-only"></span>
           </div>
         </div>
-      </div>
 
-      <!-- Cảnh báo chế độ Demo / Chưa có dữ liệu thật -->
-      <div id="dataNoticeBanner" class="data-notice hidden" role="status"></div>
+        <!-- Cảnh báo Demo / Chưa có KQXS thật -->
+        <div id="dataNoticeBanner" class="data-notice hidden" role="status"></div>
 
-      <!-- Kết quả dò vé -->
-      <div id="resultContainer" class="result-container hidden" aria-live="polite"></div>
+        <!-- Kết quả dò vé -->
+        <div id="resultContainer" class="result-container hidden" aria-live="polite"></div>
 
-      <!-- Nút chính: Chụp tờ vé số (Press-down Neo-Brutalist Pill) -->
-      <div class="scan-action-block">
-        <button type="button" id="btnOpenScanner" class="cta cta-primary scan-primary-btn">
-          <span class="scan-icon-box" aria-hidden="true">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
-              <circle cx="12" cy="13" r="4"></circle>
-            </svg>
-          </span>
-          <span class="scan-copy">
-            <strong>Chụp tờ vé số ngay</strong>
-            <span>Canh dãy số vào khung là dò liền!</span>
-          </span>
+        <!-- Nút chính Cobalt kiểu tumlum.net (.btn-primary.btn-block + shine sweep) -->
+        <button type="button" id="btnOpenScanner" class="btn btn-primary btn-block scan-primary-btn">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+            <circle cx="12" cy="13" r="4"></circle>
+          </svg>
+          <span>Chụp tờ vé số ngay</span>
         </button>
 
         <div class="scan-sub-row">
-          <button type="button" id="btnQuickNativeCam" class="subtle-action-btn">
-            Camera máy
-          </button>
+          <button type="button" id="btnQuickNativeCam" class="subtle-action-btn">Camera máy</button>
           <span class="sep-dot" aria-hidden="true">·</span>
-          <button type="button" id="btnQuickGallery" class="subtle-action-btn">
-            Chọn ảnh
-          </button>
+          <button type="button" id="btnQuickGallery" class="subtle-action-btn">Chọn ảnh</button>
           <span class="sep-dot" aria-hidden="true">·</span>
-          <button type="button" id="btnQuickDemoScan" class="subtle-action-btn">
-            Thử quét vé mẫu
-          </button>
+          <button type="button" id="btnQuickDemoScan" class="subtle-action-btn">Thử quét vé mẫu</button>
         </div>
-      </div>
 
-      <div class="divider-or" aria-hidden="true"><span>hoặc gõ dãy số trên vé</span></div>
-
-      <!-- Form nhập dãy số -->
-      <form id="checkForm" class="check-form" novalidate>
-        <div class="ticket-well">
-          <div class="ticket-well-head">
-            <label for="ticketInput">Mã số dự thưởng</label>
-            <span id="digitCounter" class="digit-counter">0 / 6 số</span>
-          </div>
-
-          <div class="ticket-input-wrap">
+        <!-- Form nhập số kiểu tumlum.net (border 3px --ink + shadow cobalt -> mango) -->
+        <form id="checkForm" class="check-form" novalidate>
+          <div class="input-wrap">
             <input
               type="text"
               id="ticketInput"
               class="ticket-input"
               inputmode="numeric"
               autocomplete="off"
-              placeholder="000000"
+              placeholder="Hoặc gõ 6 số trên vé..."
               maxlength="200"
+              aria-label="Nhập dãy số trên tờ vé"
             />
             <button type="button" id="btnClearInput" class="input-clear-btn hidden" aria-label="Xóa dãy số">
               &times;
             </button>
+            <button type="submit" class="input-action" id="btnCheck">
+              Dò ngay
+            </button>
           </div>
 
-          <div class="ticket-well-foot">
+          <div class="form-meta-row">
             <div class="qty-stepper" aria-label="Số lượng tờ vé">
-              <span class="qty-label">Số tờ</span>
+              <span class="qty-label">Số tờ:</span>
               <div class="stepper-controls">
                 <button type="button" id="btnQtyMinus" class="stepper-btn" aria-label="Giảm số tờ">−</button>
                 <input type="number" id="ticketQty" min="1" max="999" value="1" aria-label="Số lượng tờ vé" />
                 <button type="button" id="btnQtyPlus" class="stepper-btn" aria-label="Tăng số tờ">+</button>
               </div>
+              <span id="digitCounter" class="digit-counter">0 / 6 số</span>
             </div>
 
             <button type="button" class="link-btn-muted" id="btnDemoWin">
               Điền thử số trúng
             </button>
           </div>
-        </div>
-
-        <button type="submit" class="cta cta-amber btn-submit" id="btnCheck">
-          Dò kết quả ngay 🎯
-        </button>
-      </form>
-
-      <!-- Lịch sử dò gần đây -->
-      <div class="history-section">
-        <div class="section-head">
-          <h3>Vừa dò gần đây</h3>
-          <button type="button" id="btnClearHistory" class="link-btn-muted">Xóa tất cả</button>
-        </div>
-        <div id="historyList" class="history-list">
-          <p class="empty-note">Chưa có tờ vé nào được dò.</p>
-        </div>
+        </form>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <!-- Cột phải: Bảng KQXS -->
-    <section class="panel board-panel" id="boardSection" aria-label="Bảng kết quả xổ số">
+  <!-- Ticker nền tối --ink với các pill nghiêng trắng / mango / pink kiểu tumlum.net -->
+  <div class="ticker" aria-hidden="true">
+    <div class="ticker-track">
+      <span class="ticker-item">XSMN 16h15</span>
+      <span class="ticker-item ticker-alt">XSMT 17h15</span>
+      <span class="ticker-item ticker-hot">XSMB 18h15</span>
+      <span class="ticker-item">Tự tính Phụ ĐB 50tr</span>
+      <span class="ticker-item ticker-alt">Khuyến Khích 6tr</span>
+      <span class="ticker-item ticker-hot">Chụp vé dò liền</span>
+      <span class="ticker-item">Không quảng cáo</span>
+      <span class="ticker-item ticker-alt">KQXS thật mỗi chiều</span>
+      <span class="ticker-item">XSMN 16h15</span>
+      <span class="ticker-item ticker-alt">XSMT 17h15</span>
+      <span class="ticker-item ticker-hot">XSMB 18h15</span>
+      <span class="ticker-item">Tự tính Phụ ĐB 50tr</span>
+      <span class="ticker-item ticker-alt">Khuyến Khích 6tr</span>
+      <span class="ticker-item ticker-hot">Chụp vé dò liền</span>
+      <span class="ticker-item">Không quảng cáo</span>
+      <span class="ticker-item ticker-alt">KQXS thật mỗi chiều</span>
+    </div>
+  </div>
+
+  <!-- SECTION 1 (Nền trắng phẳng): Bảng KQXS & Lịch sử -->
+  <section class="section" id="boardSection" aria-label="Bảng kết quả xổ số">
+    <div class="container narrow">
       <div class="board-header">
         <div>
-          <div class="board-title-row">
+          <h2 class="section-title" id="boardTitle">Kết quả xổ số</h2>
+          <p class="board-meta-line">
             <span id="boardRegionTag" class="region-tag">XSMN</span>
-            <h2 id="boardTitle">Kết quả xổ số</h2>
-          </div>
-          <p id="boardDateText" class="board-date"></p>
+            <span id="boardDateText" class="board-date"></span>
+          </p>
         </div>
         <div class="board-tools-right">
           <div class="segmented" id="digitViewToggle" role="group" aria-label="Chế độ hiển thị số">
@@ -266,7 +245,7 @@
             <button type="button" class="seg-btn" data-view="2">2 số</button>
             <button type="button" class="seg-btn" data-view="3">3 số</button>
           </div>
-          <button type="button" id="btnOpenManual" class="btn-manual-inline" title="Tự nhập hoặc sửa bảng KQXS">
+          <button type="button" id="btnOpenManual" class="chip-btn" title="Tự nhập hoặc sửa bảng KQXS">
             Sửa KQXS
           </button>
         </div>
@@ -282,48 +261,69 @@
         </summary>
         <div id="headTailGrid" class="head-tail-grid"></div>
       </details>
-    </section>
-  </main>
 
-  <!-- 3 thẻ giới thiệu nhanh kiểu namngaymephai.com (gọn nhẹ trước footer) -->
-  <section class="container tips-section" aria-label="Tính năng nổi bật">
-    <div class="tips-grid">
-      <article class="tip-card">
-        <div class="tip-icon" aria-hidden="true">📸</div>
-        <h3>Chụp vé là dò liền</h3>
-        <p>Đưa dãy số vào khung vàng, hệ thống tự cắt gọn đúng phần chữ số để nhận diện nhanh hơn ngay trên điện thoại.</p>
-      </article>
-      <article class="tip-card">
-        <div class="tip-icon" aria-hidden="true">💰</div>
-        <h3>Tính đủ Phụ ĐB &amp; Thuế</h3>
-        <p>Tự động bắt luôn Giải Phụ Đặc Biệt (50 triệu), Khuyến Khích (6 triệu), cộng dồn nhiều giải và trừ thuế TNCN 10%.</p>
-      </article>
-      <article class="tip-card">
-        <div class="tip-icon" aria-hidden="true">⚡</div>
-        <h3>KQXS thật mỗi chiều</h3>
-        <p>Tự cập nhật KQXS 3 miền sau 16h50, 17h50 và 18h50 hàng ngày. Không quảng cáo nhảy popup làm phiền bà con.</p>
-      </article>
+      <!-- Lịch sử dò gần đây -->
+      <div class="history-box">
+        <div class="section-head">
+          <h3>Vừa dò gần đây</h3>
+          <button type="button" id="btnClearHistory" class="link-btn-muted">Xóa tất cả</button>
+        </div>
+        <div id="historyList" class="history-list">
+          <p class="empty-note">Chưa có tờ vé nào được dò.</p>
+        </div>
+      </div>
     </div>
   </section>
 
-  <!-- Lưu ý chân thành trước footer -->
-  <p class="container disclaimer-note">
-    Kết quả hiển thị chỉ mang tính tham khảo nhanh — nếu thấy báo trúng lớn, nhớ bình tĩnh đối chiếu lại với <strong>tờ vé gốc &amp; công ty XSKT</strong> trước khi ăn mừng nha! 🍀
-  </p>
+  <!-- SECTION 2 (Nền --wash dịu mắt): 3 bước kiểu tumlum.net với vòng tròn vàng mango -->
+  <section class="section section-alt" aria-label="Cách dùng nhanh">
+    <div class="container narrow">
+      <h2 class="section-title">Chụp phát ăn ngay</h2>
+      <ol class="steps">
+        <li>
+          <span class="step-num">1</span>
+          <div>
+            <strong>Bấm “Chụp tờ vé số ngay”</strong>
+            <p>Đưa dãy 6 số (hoặc 5 số XSMB) vào khung vàng rồi bấm chụp. Hệ thống tự cắt đúng phần số để đọc chính xác hơn.</p>
+          </div>
+        </li>
+        <li>
+          <span class="step-num">2</span>
+          <div>
+            <strong>Liếc nhanh 0.5 giây &amp; dò</strong>
+            <p>Dải số vừa cắt hiện ngay trên ô xác nhận — đúng số thì bấm “Dò ngay”, sai 1 số thì sửa liền trong tích tắc.</p>
+          </div>
+        </li>
+        <li>
+          <span class="step-num">3</span>
+          <div>
+            <strong>Tự tính đủ giải &amp; thuế</strong>
+            <p>Tự bắt Giải Phụ ĐB (50tr), Khuyến Khích (6tr), cộng dồn nhiều giải và trừ thuế TNCN 10%. Kết quả chỉ mang tính tham khảo — nhớ đối chiếu lại tờ vé gốc nha!</p>
+          </div>
+        </li>
+      </ol>
+    </div>
+  </section>
 
-  <!-- Footer nâu espresso kiểu namngaymephai.com -->
-  <footer class="footer">
-    <div class="container footer-inner">
+  <!-- Footer tối --ink (#1b1a3a) kiểu tumlum.net -->
+  <footer class="site-footer">
+    <div class="container footer-row">
       <div class="footer-brand">
-        <span class="footer-logo">doveso<span>.vn</span> 🎫</span>
-        <span class="footer-tag">Công cụ cộng đồng miễn phí • Cùng tinh thần với <a href="https://namngaymephai.com" target="_blank" rel="noopener noreferrer">namngaymephai.com</a></span>
+        <span class="wordmark footer-wm">dòvé<span class="wm-tld">.số</span></span>
+        <p class="footer-desc">
+          Công cụ cộng đồng miễn phí, không quảng cáo — chung hệ sinh thái vibe với
+          <a href="https://tumlum.net" target="_blank" rel="noopener noreferrer">tumlum.net</a>.
+        </p>
       </div>
-      <div class="footer-meta">
-        <span>Nguồn KQXS: xskt.com.vn</span>
-        <span aria-hidden="true">·</span>
-        <a href="https://github.com/datnpq/do-ve-so" target="_blank" rel="noopener noreferrer">Mã nguồn GitHub</a>
-        <span aria-hidden="true">·</span>
-        <button type="button" id="btnOpenChangelog" class="version-pill">v1.2.0 • Có gì mới?</button>
+      <div class="footer-links">
+        <span>KQXS tự động từ xskt.com.vn (16h50 · 17h50 · 18h50)</span>
+        <div class="footer-link-row">
+          <a href="https://github.com/datnpq/do-ve-so" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <span aria-hidden="true">·</span>
+          <a href="https://namngaymephai.com" target="_blank" rel="noopener noreferrer">namngaymephai.com</a>
+          <span aria-hidden="true">·</span>
+          <button type="button" id="btnOpenChangelog" class="version-pill">v1.3.0 • Có gì mới?</button>
+        </div>
       </div>
     </div>
   </footer>
@@ -367,7 +367,6 @@
         <button type="button" id="btnCloseScanner" class="scanner-close" aria-label="Đóng">&times;</button>
       </div>
 
-      <!-- Stage 1: Viewfinder -->
       <div id="cameraStage" class="camera-stage">
         <div class="video-wrap">
           <video id="cameraVideo" autoplay playsinline muted></video>
@@ -399,19 +398,14 @@
         </div>
 
         <div class="camera-controls">
-          <button type="button" id="btnScannerGallery" class="cam-side-btn">
-            Thư viện
-          </button>
+          <button type="button" id="btnScannerGallery" class="cam-side-btn">Thư viện</button>
           <button type="button" id="btnCapturePhoto" class="shutter-btn" aria-label="Chụp ảnh tờ vé số">
             <span class="shutter-inner"></span>
           </button>
-          <button type="button" id="btnScannerDemo" class="cam-side-btn">
-            Vé mẫu
-          </button>
+          <button type="button" id="btnScannerDemo" class="cam-side-btn">Vé mẫu</button>
         </div>
       </div>
 
-      <!-- Stage 2: Preview & Quick Confirm -->
       <div id="reviewStage" class="review-stage hidden">
         <div class="preview-box">
           <img id="capturedPreview" alt="Ảnh dãy số tờ vé vừa chụp" />
@@ -430,7 +424,7 @@
             <input
               type="text"
               id="scanConfirmInput"
-              class="ticket-input review-ticket-input"
+              class="review-ticket-input"
               inputmode="numeric"
               autocomplete="off"
               placeholder="Nhập số trên ảnh"
@@ -442,12 +436,8 @@
         </div>
 
         <div class="review-actions">
-          <button type="button" id="btnRetakePhoto" class="btn btn-outline">
-            Chụp lại
-          </button>
-          <button type="button" id="btnReviewNativeCam" class="btn btn-ghost">
-            Camera máy
-          </button>
+          <button type="button" id="btnRetakePhoto" class="btn btn-outline">Chụp lại</button>
+          <button type="button" id="btnReviewNativeCam" class="btn btn-ghost">Camera máy</button>
         </div>
       </div>
     </div>
@@ -476,30 +466,30 @@
     </div>
   </div>
 
-  <!-- Modal Có gì mới (v1.2.0) kiểu namngaymephai.com -->
+  <!-- Modal Có gì mới (v1.3.0) -->
   <div id="changelogModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="changelogTitle">
-    <div class="modal-card modal-cream">
+    <div class="modal-card modal-wash">
       <div class="modal-head">
         <div>
-          <h3 id="changelogTitle">Có gì mới ở v1.2.0? 🎫</h3>
-          <p class="muted-small">Bản ra mắt cộng đồng — gọn, vui, dễ dò trên điện thoại</p>
+          <h3 id="changelogTitle">Có gì mới ở v1.3.0?</h3>
+          <p class="muted-small">Giao diện hệ TùmLum — một điểm nhấn rõ ràng, mọi thứ còn lại gọn nhẹ</p>
         </div>
         <button type="button" id="btnCloseChangelog" class="icon-btn" aria-label="Đóng">&times;</button>
       </div>
       <div class="changelog-body">
         <ul class="changelog-list">
-          <li><strong>Giao diện mới:</strong> Tông giấy vé số kem ấm <code>#fff6e5</code>, đỏ may mắn <code>#b3282d</code>, vàng nghệ <code>#f7b32b</code> &amp; nút bấm nổi nảy tay.</li>
-          <li><strong>KQXS thật tự động mỗi chiều:</strong> Tự cập nhật lúc 16h50, 17h50 và 18h50 hàng ngày, tách bạch hoàn toàn với Chế độ Demo.</li>
-          <li><strong>Chụp vé số thông minh:</strong> Tự cắt đúng khung vàng chứa dãy số, lọc chỉ nhận chữ số <code>0–9</code>, kèm nút “Chụp tiếp tờ khác” để dò cả xấp vé.</li>
-          <li><strong>Cài như app (PWA):</strong> Hỗ trợ “Thêm vào màn hình chính” trên iPhone/Android và nút Chia sẻ nhanh cho bạn bè.</li>
+          <li><strong>Vibe TùmLum:</strong> Nền <code>#eef1ff</code> + trắng phẳng, mực indigo <code>#1b1a3a</code>, nút Cobalt có bóng gờ dưới &amp; sticker chọn miền nghiêng nảy tay.</li>
+          <li><strong>Header co thành viên thuốc nổi</strong> khi cuộn trang, kèm thanh tiến độ cuộn vàng mango.</li>
+          <li><strong>KQXS thật mỗi chiều:</strong> Tự cập nhật 16h50, 17h50, 18h50 hàng ngày, tách bạch hoàn toàn với Chế độ Demo.</li>
+          <li><strong>Chụp vé thông minh:</strong> Cắt đúng khung vàng + OCR chỉ lọc số <code>0–9</code> + nút “Chụp tiếp tờ khác”.</li>
         </ul>
         <div class="changelog-caveat">
-          Lưu ý nhỏ: Với XSMB, nếu trúng Giải Đặc Biệt nhớ đối chiếu thêm <strong>mã Ký hiệu</strong> in trên tờ vé nhé!
+          Lưu ý nhỏ: Với XSMB, nếu trúng Giải Đặc Biệt nhớ đối chiếu thêm <strong>mã Ký hiệu</strong> in trên tờ vé nha!
         </div>
       </div>
       <div class="modal-actions">
-        <a href="https://namngaymephai.com" target="_blank" rel="noopener noreferrer" class="changelog-link">Ghé namngaymephai.com →</a>
-        <button type="button" id="btnOkChangelog" class="cta cta-amber cta-sm">Đã hiểu nha!</button>
+        <a href="https://tumlum.net" target="_blank" rel="noopener noreferrer" class="changelog-link">Ghé tumlum.net →</a>
+        <button type="button" id="btnOkChangelog" class="btn btn-mango">Đã hiểu!</button>
       </div>
     </div>
   </div>
